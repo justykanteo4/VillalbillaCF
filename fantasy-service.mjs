@@ -327,8 +327,8 @@ export async function handleFantasy(request,env,{authorize=verifyFantasyUser,adm
   if(state?.state&&state.state!=='active')throw fail(state.state==='archived'?'Esta liga está archivada y es de solo lectura.':'Esta liga está pausada por el Club.',409);
  }
  if(path==='/api/fantasy/admin/leagues/reset'&&request.method==='GET'){
-   const leagues=await db.prepare('SELECT id,name,created_at FROM fantasy_leagues ORDER BY name,id').all();
-   return reply({leagues:leagues.results});
+   const leagues=await db.prepare("SELECT l.id,l.name,l.created_at,l.mode,COALESCE(o.team_id,g.team_id,json_extract(l.pool_json,'$.teamId')) AS team_id FROM fantasy_leagues l LEFT JOIN fantasy_official_leagues o ON o.league_id=l.id LEFT JOIN fantasy_league_groups g ON g.league_id=l.id ORDER BY l.name,l.id").all();
+   return reply({leagues:leagues.results.map(row=>{const team=teams.find(t=>t.id===row.team_id);return {...row,officialName:row.mode==='classic'&&team?leaguePolicy.classicLeagueName(team):null}})});
  }
  if(path==='/api/fantasy/admin/activity'){
   if(request.method!=='GET')throw fail('Método no permitido.',405);

@@ -10,7 +10,7 @@ export default function FantasyLeagueManage({request}){
  const [participants,setParticipants]=useState(null);
  const [leagueSearch,setLeagueSearch]=useState('');
  const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
- const filteredLeagues=list?.filter(league=>normalize(league.name).includes(normalize(leagueSearch)));
+ const filteredLeagues=list?.filter(league=>normalize([league.name,league.officialName,league.team_id].filter(Boolean).join(' ')).includes(normalize(leagueSearch)));
  const requestId=useRef(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const lock=useRef(false);
@@ -103,7 +103,7 @@ export default function FantasyLeagueManage({request}){
   <Button secondary disabled={busy} onPress={load}>{list?'Actualizar ligas':'Gestionar ligas'}</Button>
   {list&&<TextInput accessibilityLabel="Buscar liga" placeholder="Buscar liga…" placeholderTextColor={theme.muted} value={leagueSearch} onChangeText={setLeagueSearch} autoCorrect={false} style={{padding:12,borderWidth:1,borderColor:theme.border,borderRadius:8,color:theme.text}}/>}
   {filteredLeagues?.length===0&&<Text style={{...text,color:theme.muted}}>{leagueSearch.trim()?'No se encontraron ligas.':'No hay ligas disponibles.'}</Text>}
-  {filteredLeagues?.map(league=><Button key={league.id} secondary disabled={busy} onPress={()=>choose(league.id)}>{current?.id===league.id?'● ':''}{league.name}</Button>)}
+  {filteredLeagues?.map(league=><Button key={league.id} secondary disabled={busy} onPress={()=>choose(league.id)}>{current?.id===league.id?'● ':''}{league.officialName&&league.officialName!==league.name?`${league.officialName} · ${league.name}`:league.name}</Button>)}
   {current&&<View style={{gap:10,padding:12,backgroundColor:theme.header,borderRadius:10}}>
    <Text style={text}>Liga: {current.name}</Text>
    <Button secondary disabled={busy} onPress={loadParticipants}>{participants?'Actualizar participantes':'Ver participantes'}</Button>

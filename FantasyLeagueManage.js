@@ -96,10 +96,10 @@ export default function FantasyLeagueManage({request}){
   if(!current)return;
   await run(async()=>{const result=await request('/admin/leagues/history?league='+encodeURIComponent(current.id),{cache:'reload'});setHistory(result.events||[])});
  }
- const valid=!!current&&name.trim().length>=3&&name.trim().length<=60&&Number.isInteger(Number(limit))&&Number(limit)>=Math.max(2,current.memberCount)&&Number(limit)<=15&&(current.mode!=='classic'||Number(limit)===current.maxMembers)&&(name.trim()!==current.name||Number(limit)!==current.maxMembers);
+ const valid=!!current&&name.trim().length>=3&&name.trim().length<=60&&Number.isInteger(Number(limit))&&Number(limit)>=Math.max(2,current.memberCount)&&Number(limit)<=(current.capacityMax??(current.mode==='classic'?30:15))&&(current.capacityEditable!==false||Number(limit)===current.maxMembers)&&(name.trim()!==current.name||Number(limit)!==current.maxMembers);
  return <View style={{...panel,gap:12}}>
   <Text style={{...title,fontSize:20}}>Club · Nombre y participantes</Text>
-  <Text style={text}>Cambia el nombre de una liga o su límite de participantes sin borrar datos. Las ligas clásicas mantienen su límite fijo.</Text>
+  <Text style={text}>Cambia el nombre de una liga o su límite de participantes sin borrar datos. Las ligas oficiales permiten modificar sus plazas; las privadas mantienen 15.</Text>
   <Button secondary disabled={busy} onPress={load}>{list?'Actualizar ligas':'Gestionar ligas'}</Button>
   {list&&<TextInput accessibilityLabel="Buscar liga" placeholder="Buscar liga…" placeholderTextColor={theme.muted} value={leagueSearch} onChangeText={setLeagueSearch} autoCorrect={false} style={{padding:12,borderWidth:1,borderColor:theme.border,borderRadius:8,color:theme.text}}/>}
   {filteredLeagues?.length===0&&<Text style={{...text,color:theme.muted}}>{leagueSearch.trim()?'No se encontraron ligas.':'No hay ligas disponibles.'}</Text>}
@@ -119,10 +119,10 @@ export default function FantasyLeagueManage({request}){
    </View>}
    <Text style={text}>Nuevo nombre</Text>
    <TextInput accessibilityLabel="Nombre de liga" value={name} onChangeText={setName} editable={!busy} maxLength={60} style={{padding:12,borderWidth:1,borderColor:theme.border,borderRadius:8,color:theme.text}}/>
-   <Text style={text}>Máximo de participantes (2 a 15)</Text>
-   <TextInput accessibilityLabel="Límite de participantes" value={limit} onChangeText={setLimit} editable={!busy&&current.mode!=='classic'} keyboardType="number-pad" style={{padding:12,borderWidth:1,borderColor:theme.border,borderRadius:8,color:theme.text}}/>
+   <Text style={text}>Máximo de participantes ({current.capacityEditable===false?'15 fijo':'2 a '+(current.capacityMax??(current.mode==='classic'?30:15))})</Text>
+   <TextInput accessibilityLabel="Límite de participantes" value={limit} onChangeText={setLimit} editable={!busy&&current.capacityEditable!==false} keyboardType="number-pad" style={{padding:12,borderWidth:1,borderColor:theme.border,borderRadius:8,color:theme.text}}/>
    <Text style={{...text,color:theme.muted}}>Inscritos actualmente: {current.memberCount}. Nunca se expulsará a nadie por cambiar el límite.</Text>
-   {current.mode==='classic'&&<Text style={{...text,color:theme.muted}}>Liga clásica: límite fijo; puedes cambiar el nombre.</Text>}
+   {current.capacityEditable===false&&<Text style={{...text,color:theme.muted}}>Liga privada: límite fijo de 15 plazas.</Text>}
    <Button disabled={busy||!valid} onPress={save}>{busy?'Guardando…':'Guardar cambios de liga'}</Button>
    {lifecycle&&<View style={{gap:9,padding:11,borderRadius:10,borderWidth:1,borderColor:theme.border}}>
     <Text style={{...text,fontWeight:'800'}}>Estado de la liga · {lifecycle.state==='active'?'Activa':lifecycle.state==='paused'?'Pausada':'Archivada'}</Text>

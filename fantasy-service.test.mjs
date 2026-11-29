@@ -276,7 +276,7 @@ test('Club renames custom league and changes capacity without changing players, 
  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM fantasy_league_admin_events WHERE league_id=?').get(id).n,1);
 
 });
-test('Club cannot shrink below enrolled member count or change classic maximum',async t=>{
+test('Club cannot shrink below enrolled member count and can adjust classic capacity',async t=>{
  const {env:e,sql}=env(t);
  const custom=await fixtureLeague(e,'owner-uid',{requestId:'size-league-2026',mode:'custom',name:'Liga de ensayo',nickname:'Dueño',teamId:'680163',settings:{...policy.classicSettings,maxMembers:5}});
  const id=custom.league.id;
@@ -285,8 +285,11 @@ test('Club cannot shrink below enrolled member count or change classic maximum',
  assert.equal((await handleFantasy(request(path,{name:'Liga reducida',maxMembers:1,expectedName:'Liga de ensayo',expectedMaxMembers:5}),e,owner)).status,400);
  const classicLeague=await fixtureLeague(e,'owner-uid',classic('classic-manage-2026'));
  const classicPath='/admin/leagues/'+classicLeague.league.id+'/settings';
- assert.equal((await handleFantasy(request(classicPath,{name:'Liga clasica nueva',maxMembers:14,expectedName:'Liga Aficionado',expectedMaxMembers:15}),e,owner)).status,400);
- assert.equal((await handleFantasy(request(classicPath,{name:'Liga clásica nueva',maxMembers:15,expectedName:'Liga Aficionado',expectedMaxMembers:15}),e,owner)).status,200);
+ const original=await (await handleFantasy(request(classicPath),e,owner)).json();
+ assert.equal((await handleFantasy(request(classicPath,{name:original.name,maxMembers:31,expectedName:original.name,expectedMaxMembers:15}),e,owner)).status,400);
+ const updated=await handleFantasy(request(classicPath,{name:original.name,maxMembers:18,expectedName:original.name,expectedMaxMembers:15}),e,owner);
+ assert.equal(updated.status,200);assert.equal((await updated.json()).maxMembers,18);
+ assert.equal(JSON.parse(sql.prepare('SELECT settings_json FROM fantasy_leagues WHERE id=?').get(classicLeague.league.id).settings_json).maxMembers,18);
 });
 
 test('Club duplicates only league configuration into a new independent competition',async t=>{

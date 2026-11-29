@@ -1,0 +1,27 @@
+name: Diagnóstico Infantil B (solo lectura)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fantasy-infantil-b-diagnostic.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '10.29.3'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Inspect league linkage (aggregate only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          pnpm exec wrangler d1 execute villalbilla-chats --remote --yes --command "SELECT COUNT(DISTINCT l.id) AS matching_leagues, COUNT(DISTINCT CASE WHEN o.team_id='300313' THEN l.id END) AS official_links, COUNT(DISTINCT CASE WHEN g.team_id='300313' THEN l.id END) AS group_links, COUNT(DISTINCT CASE WHEN l.id='official-2026-27-300313' THEN l.id END) AS canonical_ids FROM fantasy_leagues l LEFT JOIN fantasy_official_leagues o ON o.league_id=l.id LEFT JOIN fantasy_league_groups g ON g.league_id=l.id WHERE o.team_id='300313' OR g.team_id='300313' OR l.id='official-2026-27-300313' OR lower(l.name) LIKE '%infantil b%'; SELECT COUNT(*) AS orphan_official_links FROM fantasy_official_leagues o LEFT JOIN fantasy_leagues l ON l.id=o.league_id WHERE o.team_id='300313' AND l.id IS NULL;"

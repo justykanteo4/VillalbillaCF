@@ -246,6 +246,21 @@ export async function queueAccessApproval(uid){
  await runTransaction(db,async transaction=>{const ref=doc(db,'trainerProfiles',uid),snap=await transaction.get(ref);if(snap.exists()&&snap.data().accessNotice?.id===result.noticeId)transaction.update(ref,{'accessNotice.queued':true})});
  return result;
 }
+export async function adminAssignFanAccess(id){
+ if(!db||!auth?.currentUser)throw Error('Inicia sesión como administrador.');
+ const ref=doc(db,'trainerProfiles',id);
+ await runTransaction(db,async tx=>{
+  const snap=await tx.get(ref);if(!snap.exists())throw Error('No se encontró el perfil.');
+  const old=snap.data();
+  if(!['unassigned','rejected','revoked'].includes(old.status)||old.claim?.teamId||old.claim?.playerId||old.claim?.teamIds?.length)throw Error('La cuenta ya tiene una solicitud o equipos asignados. No se modificarán.');
+  const email=(old.email||'').trim().toLowerCase();
+  if(!email||isAdminEmail(email))throw Error('Cuenta protegida.');
+  const admin=await tx.get(doc(db,'clubAdmins',email));if(admin.exists())throw Error('Cuenta protegida.');
+  const updatedAt=Date.now();
+  tx.update(ref,{claim:{role:'fan',name:(old.name||email).slice(0,100)},status:'approved',updatedAt,accessNotice:{id:String(updatedAt),createdAt:updatedAt,title:'Acceso de hincha aceptado',body:'El club ha aprobado tu acceso. Verifica tu correo para votar.',queued:false}});
+ });
+ try{await queueAccessApproval(id)}catch{}
+}
 export async function claimFanAccess(user) {
  if(!db||!user||user.isAnonymous)throw Error('Inicia sesión para solicitar acceso como hincha.');
  const verified=user.emailVerified||user.providerData?.some(p=>['google.com','apple.com'].includes(p.providerId));

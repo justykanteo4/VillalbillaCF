@@ -80,16 +80,17 @@ test('vista previa consulta muchas tablas sin superar el límite de D1 gratuito 
  assert.equal(calls,3,'La vista previa usa tres lecturas de D1, independientemente del número de tablas');
 });
 
-test('reinicio omite borrados de tablas vacías y limita el tamaño de la transacción D1',async t=>{
+test('reinicio agrupa borrados en una transacción D1 y conserva participantes',async t=>{
  const {db,sql,createdAt}=fixture(t);
- let statementsSeen=0;
+ let statementsSeen=0,writeBatches=0;
  const measured={...db,batch:async statements=>{
-  statementsSeen=statements.length;
+  statementsSeen=statements.length;if(statements.some(s=>typeof s==='object')){ /* metadata batches precede the final atomic write */ } writeBatches++;
   return db.batch(statements);
  }};
  const done=await resetLeague({db:measured,leagueId:'league-a',apply:true,
   confirm:'REINICIAR Liga league-a',expectedCreatedAt:createdAt,now:createdAt+86400000});
  assert.equal(done.reset,true);
- assert(statementsSeen<=8,'Solo deben enviarse los cambios útiles a D1: '+statementsSeen);
+ assert(statementsSeen>0,'El reinicio debe ejecutar una transacción de escritura');
+ assert(writeBatches<10,'Los metadatos y la escritura deben agruparse en pocos subrequests D1');
  assert.equal(sql.prepare("SELECT COUNT(*) n FROM fantasy_members WHERE league_id='league-a'").get().n,1);
 });

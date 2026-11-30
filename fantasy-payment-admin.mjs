@@ -31,6 +31,7 @@ export async function paymentAdmin(db,method,readBody,url,now,actor){
   if(await db.prepare('SELECT 1 FROM fantasy_club_round_closures WHERE week=?').bind(week).first())throw fail('La jornada ya está cerrada.',409);
   const existing=await roundOmissions(db);
   if(value.action==='skip'){
+   if(value.notPlayed===true&&s.matches.some(m=>String(m.id)===matchId&&String(m.teamId)===teamId&&m.week===week))throw fail('Ya existe un acta incorporada. Actualiza el partido antes de cerrarlo.',409);
    const awards=await all(db.prepare('SELECT * FROM fantasy_awards'));
    const only=roundClosure(week,s.schedule.filter(f=>String(f.id)===matchId&&String(f.teamId)===teamId),s.matches.filter(f=>String(f.id)===matchId&&String(f.teamId)===teamId),awards,now);
    if(only.ready||existing.some(o=>o.week===week&&o.teamId===teamId&&o.matchId===matchId))throw fail('La tarea no está pendiente.',409);
@@ -47,7 +48,7 @@ export async function paymentAdmin(db,method,readBody,url,now,actor){
  const saved=JSON.parse(state?.status_json||'[]'),rounds=weeks.map(week=>{
   const closure=roundClosure(week,s.schedule,s.matches,awards,now,omitted),fixtures=s.schedule.filter(f=>f.week===week),seen=new Set(fixtures.map(f=>f.teamId+':'+f.id)),games=[...fixtures,...s.matches.filter(m=>m.week===week&&m.startsAt<=now&&!seen.has(m.teamId+':'+m.id))];
   const skipped=omitted.filter(o=>o.week===week);const blockers=games.flatMap(f=>{if(skipped.some(o=>o.teamId===String(f.teamId)&&o.matchId===String(f.id)))return [];const match=s.matches.find(m=>m.week===week&&m.id===f.id&&m.teamId===f.teamId&&m.startsAt<=now);let reason=null;if(!match&&(!f.resultKnown||f.startsAt>now))reason='Resultado pendiente';else{const known=match&&(match.players.some(p=>typeof p.win==='boolean')||match.coaches?.some(p=>typeof p.win==='boolean')),win=known?match.players.some(p=>p.win)||match.coaches?.some(p=>p.win):f.resultWin;if(win&&!awards.some(a=>a.kind==='mvp'&&a.week===week&&a.match_id===f.id&&a.team_id===f.teamId))reason='MVP pendiente'}return reason?[{matchId:f.id,teamId:f.teamId,startsAt:f.startsAt,round:f.round,team:teams.find(t=>t.id===f.teamId)?.category||f.teamId,date:new Date(f.startsAt).toISOString().slice(0,10),reason}]:[]});
-  return {week,status:saved.find(r=>r.week===week)?.status||'not-processed',ready:closure.ready,blockers,skipped};
+  return {week,status:closure.ready&&['pending-results','pending-awards'].includes(saved.find(r=>r.week===week)?.status)?'not-processed':saved.find(r=>r.week===week)?.status||'not-processed',ready:closure.ready,blockers,skipped};
  });
  const prizes=await all(db.prepare("SELECT p.week,m.nickname AS team,p.position,p.points,p.amount_cents AS amount,COALESCE((SELECT SUM(e.amount_cents) FROM fantasy_prize_events e WHERE e.league_id=p.league_id AND e.uid=p.uid AND e.week=p.week),0) AS credited FROM fantasy_weekly_prizes p JOIN fantasy_members m ON m.league_id=p.league_id AND m.uid=p.uid WHERE p.league_id=? ORDER BY p.week DESC,p.position,m.nickname LIMIT 500").bind(id));
  const history=await all(db.prepare("SELECT e.week,m.nickname AS team,e.amount_cents AS amount,e.kind,e.created_at AS at FROM fantasy_prize_events e LEFT JOIN fantasy_members m ON m.league_id=e.league_id AND m.uid=e.uid WHERE e.league_id=? ORDER BY e.id DESC LIMIT 50").bind(id));

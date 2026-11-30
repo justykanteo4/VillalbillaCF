@@ -96,3 +96,7 @@ test('la ficha y las estadísticas incluyen la portería a cero para defensas qu
  assert.equal(byId.get('b').fantasyPoints,0);
  assert.equal(byId.get('b').stats.cleanSheets,0);
 });
+
+// A withdrawn opponent must not block other matches or generate fictitious awards.
+import {roundClosure as checkOmittedClosure} from './fantasy-round-closure.cjs';
+test('explicit round omission only clears the matching fixture in its own week',()=>{const week=2000,now=1000,fixture={week,teamId:'a',id:'1',startsAt:500},other={...fixture,id:'2'},skip={week,teamId:'a',matchId:'1'};assert.equal(checkOmittedClosure(week,[fixture],[],[],now).ready,false);assert.equal(checkOmittedClosure(week,[fixture],[],[],now,[skip]).ready,true);assert.equal(checkOmittedClosure(week,[fixture,other],[],[],now,[skip]).pendingResults,1);assert.equal(checkOmittedClosure(week,[fixture],[],[],now,[{...skip,week:week-1}]).ready,false);assert.equal(checkOmittedClosure(week,[{...fixture,resultKnown:true,resultWin:true}],[],[],now,[skip]).missingMvpMatches,0)});

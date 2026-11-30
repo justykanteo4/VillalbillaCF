@@ -82,6 +82,10 @@ on:
       - 'FantasyPointsSettings.js'
       - 'startup-screen-preference.cjs'
       - 'StartupScreenPreference.js'
+      - 'AdminHub.js'
+      - 'admin-registrations.mjs'
+      - 'admin-registrations.test.mjs'
+      - 'cloudflare-worker.mjs'
       - 'Club.js'
       - 'FantasyPriceSettings.js'
       - 'FantasyPointsSettings.js'
@@ -123,7 +127,7 @@ jobs:
           node official-cache.test.mjs
           node offline-policy-cache.test.cjs
           pnpm run check:fantasy-clauses
-          node --test admin-match-tasks.test.mjs
+          node --test admin-match-tasks.test.mjs admin-registrations.test.mjs
           pnpm run check:release
       - name: Verify frozen Fantasy styles
         run: node --test fantasy-style-render.test.cjs

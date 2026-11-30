@@ -1,3 +1,4 @@
+import {handleAdminRegistrations} from './admin-registrations.mjs';
 import {scheduledIdealCash} from './fantasy-ideal-cash.mjs';
 import {dispatchOfferNotifications} from './fantasy-offer-notifications.mjs';
 import {ingestFantasyReport} from './fantasy-report-points.mjs';
@@ -147,6 +148,7 @@ export default {
     } });
     if(url.pathname.startsWith('/api/chats/'))return Response.json({error:'El chat se ha eliminado.'},{status:410,headers:{'Cache-Control':'no-store'}});
     const fantasyPositionResponse=await handleFantasyPositions(request,env);if(fantasyPositionResponse)return fantasyPositionResponse;
+    const registrationsResponse=await handleAdminRegistrations(request,env);if(registrationsResponse)return registrationsResponse;
     const taskStatusResponse=await handleMatchTaskStatus(request,env);if(taskStatusResponse)return taskStatusResponse;
     const resultEditResponse=await handleResultEdits(request,env);if(resultEditResponse)return resultEditResponse;
     const clubMvpResponse=await handleClubMvp(request,env,{ctx});if(clubMvpResponse)return clubMvpResponse;

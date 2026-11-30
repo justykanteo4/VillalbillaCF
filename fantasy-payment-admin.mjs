@@ -23,21 +23,7 @@ export async function paymentAdmin(db,method,readBody,url,now,actor){
  if(missing?.n)errors.push('Hay '+missing.n+' participantes sin monedero.');
  let outcome=null;
  if(method==='POST'&&['skip','restore'].includes(value.action)){
-  const {week,teamId,matchId}=value,reason=typeof value.reason==='string'?value.reason.trim():'';
-  if(!actor||!Number.isInteger(week)||typeof teamId!=='string'||typeof matchId!=='string'||!/^\d{1,20}$/.test(matchId)||!teams.some(t=>t.id===teamId)||value.action==='skip'&&(!reason||reason.length>300))throw fail('Tarea o motivo no válido.');
-  const s=await sports(db),economy=await economyPolicy(db),fixture=[...s.schedule,...s.matches].find(f=>f.week===week&&String(f.teamId)===teamId&&String(f.id)===matchId);
-  if(!fixture||fixture.startsAt>now||week<economy.prizesFromWeek||week>weekKey(now))throw fail('Partido no válido para esta jornada.');
-  await db.prepare('CREATE TABLE IF NOT EXISTS fantasy_round_omissions (week INTEGER NOT NULL,team_id TEXT NOT NULL,match_id TEXT NOT NULL,reason TEXT NOT NULL,actor_uid TEXT NOT NULL,updated_at INTEGER NOT NULL,active INTEGER NOT NULL,PRIMARY KEY(week,team_id,match_id))').run();
-  if(await db.prepare('SELECT 1 FROM fantasy_club_round_closures WHERE week=?').bind(week).first())throw fail('La jornada ya está cerrada.',409);
-  const existing=await roundOmissions(db);
-  if(value.action==='skip'){
-   if(value.mvpOnly===true&&(!fixture.resultKnown||!fixture.resultWin))throw fail('No consta una victoria oficial para cerrar sin MVP.',409);
-   const awards=await all(db.prepare('SELECT * FROM fantasy_awards'));
-   const only=roundClosure(week,s.schedule.filter(f=>String(f.id)===matchId&&String(f.teamId)===teamId),s.matches.filter(f=>String(f.id)===matchId&&String(f.teamId)===teamId),awards,now);
-   if(value.mvpOnly===true&&(only.pendingResults||!only.missingMvpMatches))throw fail('El resultado debe estar confirmado y el MVP pendiente.',409);
-   if(only.ready||existing.some(o=>o.week===week&&o.teamId===teamId&&o.matchId===matchId))throw fail('La tarea no está pendiente.',409);
-  }
-  await db.batch([value.action==='skip'?db.prepare('INSERT INTO fantasy_round_omissions VALUES(?,?,?,?,?,?,1) ON CONFLICT(week,team_id,match_id) DO UPDATE SET reason=excluded.reason,actor_uid=excluded.actor_uid,updated_at=excluded.updated_at,active=1').bind(week,teamId,matchId,reason,actor,now):db.prepare('UPDATE fantasy_round_omissions SET active=0,actor_uid=?,updated_at=? WHERE week=? AND team_id=? AND match_id=?').bind(actor,now,week,teamId,matchId),db.prepare('UPDATE fantasy_prize_state SET next_at=0,fingerprint=NULL')]);
+  await changeRoundOmission(db,value,now,actor);
  }else if(method==='POST'){
   if(errors.length)throw fail('No se puede abonar: '+errors.join(' '),409);
   const results=await Promise.allSettled([settleWeeklyPrizes(db,id,now,{force:true}),settleIdealCash(db,id,now,{force:true})]);
@@ -55,4 +41,22 @@ export async function paymentAdmin(db,method,readBody,url,now,actor){
  const history=await all(db.prepare("SELECT e.week,m.nickname AS team,e.amount_cents AS amount,e.kind,e.created_at AS at FROM fantasy_prize_events e LEFT JOIN fantasy_members m ON m.league_id=e.league_id AND m.uid=e.uid WHERE e.league_id=? ORDER BY e.id DESC LIMIT 50").bind(id));
  if(prizes.some(p=>p.amount!==p.credited))errors.push('Hay diferencias entre premios y movimientos. Revisar antes de modificar saldos manualmente.');
  return {leagues,league,rounds,prizes,history,errors,outcome,nextAt:state?.next_at||null,busy:(state?.lease_until||0)>now};
+}
+
+export async function changeRoundOmission(db,value,now,actor){
+  const {week,teamId,matchId}=value,reason=typeof value.reason==='string'?value.reason.trim():'';
+  if(!actor||!Number.isInteger(week)||typeof teamId!=='string'||typeof matchId!=='string'||!/^\d{1,20}$/.test(matchId)||!teams.some(t=>t.id===teamId)||value.action==='skip'&&(!reason||reason.length>300))throw fail('Tarea o motivo no válido.');
+  const s=await sports(db),economy=await economyPolicy(db),fixture=[...s.schedule,...s.matches].find(f=>f.week===week&&String(f.teamId)===teamId&&String(f.id)===matchId);
+  if(!fixture||fixture.startsAt>now||week<economy.prizesFromWeek||week>weekKey(now))throw fail('Partido no válido para esta jornada.');
+  await db.prepare('CREATE TABLE IF NOT EXISTS fantasy_round_omissions (week INTEGER NOT NULL,team_id TEXT NOT NULL,match_id TEXT NOT NULL,reason TEXT NOT NULL,actor_uid TEXT NOT NULL,updated_at INTEGER NOT NULL,active INTEGER NOT NULL,PRIMARY KEY(week,team_id,match_id))').run();
+  if(await db.prepare('SELECT 1 FROM fantasy_club_round_closures WHERE week=?').bind(week).first())throw fail('La jornada ya está cerrada.',409);
+  const existing=await roundOmissions(db);
+  if(value.action==='skip'){
+   if(value.mvpOnly===true&&(!fixture.resultKnown||!fixture.resultWin))throw fail('No consta una victoria oficial para cerrar sin MVP.',409);
+   const awards=await all(db.prepare('SELECT * FROM fantasy_awards'));
+   const only=roundClosure(week,s.schedule.filter(f=>String(f.id)===matchId&&String(f.teamId)===teamId),s.matches.filter(f=>String(f.id)===matchId&&String(f.teamId)===teamId),awards,now);
+   if(value.mvpOnly===true&&(only.pendingResults||!only.missingMvpMatches))throw fail('El resultado debe estar confirmado y el MVP pendiente.',409);
+   if(only.ready||existing.some(o=>o.week===week&&o.teamId===teamId&&o.matchId===matchId))throw fail('La tarea no está pendiente.',409);
+  }
+  await db.batch([value.action==='skip'?db.prepare('INSERT INTO fantasy_round_omissions VALUES(?,?,?,?,?,?,1) ON CONFLICT(week,team_id,match_id) DO UPDATE SET reason=excluded.reason,actor_uid=excluded.actor_uid,updated_at=excluded.updated_at,active=1').bind(week,teamId,matchId,reason,actor,now):db.prepare('UPDATE fantasy_round_omissions SET active=0,actor_uid=?,updated_at=? WHERE week=? AND team_id=? AND match_id=?').bind(actor,now,week,teamId,matchId),db.prepare('UPDATE fantasy_prize_state SET next_at=0,fingerprint=NULL')]);
 }

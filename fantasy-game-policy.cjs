@@ -3,7 +3,14 @@ const key=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLow
 const keeper=p=>/portero|guardameta/i.test(p.position||'');
 function nextMonth(value){const d=new Date(value),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+1);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.getTime()}
 function coachScore(s){return (s.win?2:s.draw?1:0)-(s.yellow>0?1:0)-(s.red>0?3:0)}
-function playerScore(s,points){if(!s.played)return 0;return (s.win?points.win:s.draw?points.draw:points.loss)+(s.goals||0)*points.goal+(s.cleanSheet?points.cleanSheet:0)+(s.ownGoals||0)*points.ownGoal+(s.secondYellow?points.secondYellow:0)+(!s.secondYellow?(s.yellow||0)*points.yellow:0)+(s.directRed||0)*points.red}
+function playerScore(player,points){
+ // Cada fila de jugadores procede de la convocatoria del acta cerrada.
+ const result=player.win?points.win:player.draw?points.draw:points.loss;
+ if(!player.played)return result;
+ return result+(player.goals||0)*points.goal+(player.cleanSheet?points.cleanSheet:0)
+  +(player.ownGoals||0)*points.ownGoal+(player.secondYellow?points.secondYellow:0)
+  +(!player.secondYellow?(player.yellow||0)*points.yellow:0)+(player.directRed||0)*points.red;
+}
 const SALARY_DEFAULTS={mode:'ranking-v2',baseCents:25,rangeCents:130,voteWeight:60,extraTeamCents:15,extraTeamCapCents:45,maxCents:200};
 function salaryBreakdown(p,settings,votes,maxVotes=0){if(settings.baseCents===null)return null;if(settings.mode!=='ranking-v2'){const amount=Math.round(settings.baseCents+(votes||0)*(settings.voteCents||0)+(p.wins||0)*(settings.winCents||0)+(p.draws||0)*(settings.drawCents||0)+Math.max(0,p.teamIds.length-1)*(settings.extraTeamCents||0));return {salaryCents:Math.max(0,Math.min(200,amount)),maxCents:200}}const voteRatio=maxVotes>0?Math.min(1,Math.max(0,(votes||0)/maxVotes)):0,performance=p.played>0?Math.min(1,Math.max(0,((p.wins||0)+.5*(p.draws||0))/p.played)):0,voteBonus=Math.round(settings.rangeCents*settings.voteWeight/100*voteRatio),resultBonus=Math.round(settings.rangeCents*(100-settings.voteWeight)/100*performance),teamBonus=Math.min(settings.extraTeamCapCents,Math.max(0,p.teamIds.length-1)*settings.extraTeamCents),raw=settings.baseCents+voteBonus+resultBonus+teamBonus;return {salaryCents:Math.max(0,Math.min(200,raw)),baseCents:settings.baseCents,voteCents:voteBonus,resultCents:resultBonus,teamCents:teamBonus,voteRatio,performance,topVotes:maxVotes>0&&votes===maxVotes,maxCents:200}}
 function salary(p,settings,votes,maxVotes=0){return salaryBreakdown(p,settings,votes,maxVotes)?.salaryCents??null}

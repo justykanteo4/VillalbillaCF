@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import sports from './fantasy-sports.json' with {type:'json'};
+import catalog from './fantasy-players.json' with {type:'json'};
 import {handleClubMvp} from './club-mvp-service.mjs';
 
 const match=sports.matches.find(m=>m.players.filter(p=>p.win&&/^[0-9]{1,20}$/.test(String(p.id))).length>=4);
@@ -92,4 +93,24 @@ test('MVP: sin autorizacion el historial y los cambios no son accesibles',async 
  assert.equal((await f.call(f.post({revision:0,playerIds:winners.slice(0,2)}),undefined)).status,200);
  assert.equal((await f.call(f.post({revision:1,playerIds:winners.slice(0,2)}),deny)).status,403);
  assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM club_mvp_audit').get().n,1);
+});
+
+test('MVP: una victoria con acta pendiente permite seleccionar de la plantilla del equipo',async t=>{
+ const f=setup(t),id='999999992',now=match.startsAt+1000;
+ const schedule=[{id,teamId:match.teamId,week:match.week,startsAt:match.startsAt,resultKnown:true,resultWin:true}];
+ f.sql.prepare('INSERT INTO fantasy_live_schedule VALUES(1,?)').run(JSON.stringify(schedule));
+ const response=await f.call(f.get(match.teamId,id),{clock:()=>now});
+ assert.equal(response.status,200);
+ const {matches,revision}=await response.json();
+ assert.equal(matches[0].provisionalMvp,true);
+ const roster=catalog.teams.find(team=>team.id===match.teamId).players;
+ const eligible=roster.filter(player=>/^\d{1,20}$/.test(player.id));
+ assert.deepEqual(new Set(matches[0].players.map(p=>p.id)),new Set(eligible.map(p=>p.id)));
+ const playerIds=[eligible[0].id];
+ const rejected=await f.call(f.post({matchId:id,revision,playerIds:['99999999999']}),{clock:()=>now});
+ assert.equal(rejected.status,400);
+ const saved=await f.call(f.post({matchId:id,revision,playerIds}),{clock:()=>now});
+ assert.equal(saved.status,200);
+ assert.equal(f.sql.prepare('SELECT player_id FROM fantasy_awards WHERE match_id=?').get(id).player_id,playerIds[0]);
+ assert.equal(f.sql.prepare('SELECT COUNT(*) AS count FROM fantasy_live_matches').get().count,0);
 });

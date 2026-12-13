@@ -23,7 +23,9 @@ test('portería a cero puntúa al defensa que juega y mantiene el punto del port
  assert.equal(matchPlayerPoints(defender,win10,points,[],'Defensa'),points.win+points.cleanSheet);
  assert.equal(matchPlayerPoints(keeper,win10,points,[],'Portero'),points.win+points.cleanSheet);
  assert.equal(matchPlayerPoints(midfielder,win10,points,[],'Mediocentro'),points.win);
- assert.equal(matchPlayerPoints({...defender,played:0},win10,points,[],'Defensa'),0);
+ assert.equal(matchPlayerPoints({...defender,played:0},win10,points,[],'Defensa'),points.win);
+ assert.equal(matchPlayerPoints({...defender,played:0,win:false,draw:true},score(0,0,false,true),points,[],'Defensa'),points.draw);
+ assert.equal(matchPlayerPoints({...defender,played:0,win:false},score(0,1,false),points,[],'Defensa'),points.loss);
  assert.equal(matchPlayerPoints(defender,score(2,1,true),points,[],'Defensa'),points.win);
  assert.equal(matchPlayerPoints({...defender,win:false,draw:true},score(0,0,false,true),points,[],'Defensa'),points.draw+points.cleanSheet);
  assert.equal(matchPlayerPoints({...defender,win:false,draw:true},score(1,1,false,true),points,[],'Defensa'),points.draw);
@@ -44,5 +46,5 @@ test('el once concede bonus al defensa con posición publicada y duplica el del 
  assert.equal(rows[0].points,(classicSettings.points.win+classicSettings.points.cleanSheet)*2);
  assert.equal(rows[1].points,classicSettings.points.win);
  assert.equal(rows[2].points,classicSettings.points.win+classicSettings.points.cleanSheet);
- assert.equal(rows[3].points,0);
+ assert.equal(rows[3].points,classicSettings.points.win);
 });

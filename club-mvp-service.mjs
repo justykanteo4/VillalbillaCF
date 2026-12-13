@@ -46,7 +46,7 @@ export async function handleClubMvp(request,env,{authorize=authorizeClubResultEd
   const db=env.CHAT_DB;if(!db)throw fail('Premios no disponibles.',503);
   if(request.method==='POST')await db.prepare(mvpAuditTable).run();
   const result=await game({db,path:'/api/fantasy/admin/awards',method:request.method,
-   readBody:async()=>value,matchScope:{teamId,matchId},...(request.method==='POST'?{actor}: {})});
+   readBody:async()=>value,now:clock(),matchScope:{teamId,matchId},...(request.method==='POST'?{actor}: {})});
   if(request.method==='POST'){
    await db.prepare('UPDATE fantasy_prize_state SET next_at=0,fingerprint=NULL').run();
    await db.prepare('UPDATE fantasy_ideal_reward_state SET next_at=0,fingerprint=NULL').run();

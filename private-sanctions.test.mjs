@@ -52,3 +52,25 @@ test('sesión caducada mantiene la copia fechada y explica el fallo; evita reint
  const [failed]=await currentYellowWarnings([{...warning,playerId:'test-failed'}],{force:true,load:async()=>{throw Error('offline')}});
  assert.equal(failed.seasonYellowUnavailable,true);assert.equal(failed.seasonYellowCards,undefined);assert.equal(failed.yellowCards,4);
  });
+
+test('una corrección cumplida conserva las cinco amarillas y retira el aviso antiguo; vuelve a avisar con cuatro nuevas',async t=>{
+ const {correctedWarningCandidates,correctedPending}=await import('./sanction-cycle-corrections.mjs');
+ const player={...records[0],playerId:'sample-cycle',reason:'Amonestación',duration:null};
+ const old=Array.from({length:4},(_,i)=>({...player,round:i+1,date:'2026-11-01'}));
+ const correction={season:'22',team_id:'680163',player_id:'sample-cycle',season_yellow_baseline:5,confirmed_through:'2026-12-15'};
+ const candidates=correctedWarningCandidates(old,'680163',[],[correction]);
+ for(const total of [5,6,8])assert.deepEqual(await currentYellowWarnings(candidates,{force:true,load:async()=>({available:true,yellow:total,scope:'team'})}),[]);
+ const [next]=await currentYellowWarnings(candidates,{force:true,load:async()=>({available:true,yellow:9,scope:'team'})});
+ assert.equal(next.yellowCards,4);assert.equal(next.seasonYellowCards,9);assert.equal(next.cycleSource,'coach-confirmed');
+ const oldBan={...player,reason:'Acumulación',date:'2026-12-01'};
+ const newBan={...oldBan,date:'2026-12-20'};
+ const otherBan={...oldBan,reason:'Doble Amonestación'};
+ assert.deepEqual(correctedPending([oldBan,newBan,otherBan],[correction]),[newBan,otherBan]);
+ assert.equal(correctedWarningCandidates([...old,newBan],'680163',[newBan],[correction]).length,0);
+ const e=env(t);
+ e.sql.prepare('UPDATE official_sanction_groups SET records_json=?').run(JSON.stringify(old));
+ e.sql.prepare('INSERT INTO sanction_cycle_corrections VALUES(?,?,?,?,?,?,?)').run('22','680163','sample-cycle',5,'2026-12-15',new Date().toISOString(),'coach-confirmed');
+ const data=await (await handlePrivateSanctions(req(),e,null,{...deps,getYellowWarnings:rows=>currentYellowWarnings(rows,{force:true,load:async()=>({available:true,yellow:5,scope:'team'})})})).json();
+ assert.deepEqual(data.yellowWarnings,[]);assert.deepEqual(data.pending,[]);
+ assert.equal(JSON.parse(e.sql.prepare('SELECT records_json FROM official_sanction_groups').get().records_json).length,4);
+});

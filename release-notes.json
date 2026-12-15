@@ -1,6 +1,6 @@
 {
-  "id": "2026.12.15.recuento-amarillas",
-  "date": "2026-12-15",
-  "title": "Amarillas actualizadas",
-  "changes": ["Los avisos consultan el total actual de amarillas en las fichas federativas.", "El total de temporada y el ciclo de sanciones se muestran por separado; una resolución antigua no confirma el ciclo actual."]
+ "id":"2026.12.15.ciclo-cumplido",
+ "date":"2026-12-15",
+ "title":"Corrección de ciclos cumplidos",
+ "changes":["Los ciclos confirmados como cumplidos dejan de mostrar avisos antiguos, conservando el total de amarillas de temporada.","Las nuevas tarjetas y resoluciones posteriores siguen generando sus avisos."]
 }

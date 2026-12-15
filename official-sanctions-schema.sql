@@ -1,3 +1,4 @@
 CREATE TABLE IF NOT EXISTS official_sanction_groups(group_key TEXT PRIMARY KEY,competition TEXT NOT NULL,group_id TEXT NOT NULL,records_json TEXT NOT NULL,checked_at TEXT NOT NULL,attempted_at INTEGER NOT NULL,last_error TEXT,fixtures_json TEXT);
 CREATE TABLE IF NOT EXISTS official_sanctions_sync(id INTEGER PRIMARY KEY CHECK(id=1),last_touch INTEGER NOT NULL DEFAULT 0,fingerprint TEXT,blocked_until INTEGER NOT NULL DEFAULT 0,lease_until INTEGER NOT NULL DEFAULT 0);
 INSERT OR IGNORE INTO official_sanctions_sync(id) VALUES(1);
+CREATE TABLE IF NOT EXISTS sanction_cycle_corrections(season TEXT NOT NULL,team_id TEXT NOT NULL,player_id TEXT NOT NULL,season_yellow_baseline INTEGER NOT NULL CHECK(season_yellow_baseline>=0),confirmed_through TEXT NOT NULL,updated_at TEXT NOT NULL,source TEXT NOT NULL DEFAULT 'coach-confirmed',PRIMARY KEY(season,team_id,player_id));

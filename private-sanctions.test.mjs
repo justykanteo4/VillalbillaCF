@@ -13,3 +13,34 @@ test('el cron no consulta la intranet sin sesión y nunca muestra esa sesión en
 test('una sesión nueva se valida en el cron y libera el bloqueo temporal sin exponer la cookie',async t=>{const e=env(t);e.sql.prepare('UPDATE official_sanctions_sync SET blocked_until=?').run(Date.now()+999999);let calls=0;await scheduledOfficialSanctions(e,{fetcher:async(url,options)=>{calls++;const q=new URL(url).searchParams;assert.equal(options.headers.Cookie,'session-fixture');return new Response(`<form name="BuscaNFG_SAN"><script>Sch_Cod_Temporada.value=22;Sch_Competicion.value="${q.get('Sch_Competicion')}";Sch_Grupo.value='${q.get('Sch_Grupo')}';</script>`,{headers:{'Content-Type':'text/html; charset=utf-8'}})}});assert.equal(calls,1);const state=e.sql.prepare('SELECT blocked_until,lease_until,fingerprint FROM official_sanctions_sync').get();assert.equal(state.blocked_until,0);assert.equal(state.lease_until,0);assert.match(state.fingerprint,/^[a-f0-9]{64}$/);assert.equal(e.sql.prepare('SELECT COUNT(*) n FROM official_sanction_groups').get().n,2)});
 
 test('el mantenimiento de sesión no confunde una pantalla de acceso con una consulta válida ni borra resoluciones',async t=>{const e=env(t),stamp=new Date().toISOString();for(const g of sourceGroups)e.sql.prepare('INSERT OR REPLACE INTO official_sanction_groups VALUES(?,?,?,?,?,?,NULL,?)').run(groupKey(g),g.competition,g.group,JSON.stringify(records),stamp,Date.now(),'[]');const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(e.RFFM_SESSION))),b=>b.toString(16).padStart(2,'0')).join('');e.sql.prepare('UPDATE official_sanctions_sync SET fingerprint=?,last_touch=?').run(fingerprint,Date.now()-700000);let calls=0;await scheduledOfficialSanctions(e,{fetcher:async()=>{calls++;return new Response('<form name="NLogin"></form>',{headers:{'Content-Type':'text/html; charset=utf-8'}})}});assert.equal(calls,1);assert(e.sql.prepare('SELECT blocked_until FROM official_sanctions_sync').get().blocked_until>Date.now());assert.equal(e.sql.prepare('SELECT last_error FROM official_sanction_groups LIMIT 1').get().last_error,'OFFICIAL_AUTH');assert.equal(JSON.parse(e.sql.prepare('SELECT records_json FROM official_sanction_groups LIMIT 1').get().records_json).length,2)});
+
+test('una consulta normal devuelve las nuevas amarillas al renovar una resolución antigua',async t=>{
+ const e=env(t),old=new Date(Date.now()-7200000).toISOString();
+ e.sql.prepare('UPDATE official_sanction_groups SET checked_at=?,attempted_at=?').run(old,Date.now()-7200000);
+ const warnings=Array.from({length:5},(_,i)=>({...records[0],round:i+1,reason:'Amonestación',duration:null}));
+ let calls=0;
+ const response=await handlePrivateSanctions(req('&scope=team'),e,null,{...deps,sync:async()=>{
+  calls++;
+  e.sql.prepare('UPDATE official_sanction_groups SET records_json=?,checked_at=?,attempted_at=?,last_error=NULL')
+   .run(JSON.stringify(warnings),new Date().toISOString(),Date.now());
+ }});
+ const data=await response.json();
+ assert.equal(calls,1);
+ assert.equal(data.yellowWarnings[0].yellowCards,5);
+ assert.equal(data.sourceStatus,'ready');
+ assert.equal(data.error,false);
+});
+
+test('sesión caducada mantiene la copia fechada y explica el fallo; evita reintentos inmediatos',async t=>{
+ const e=env(t),old=new Date(Date.now()-7200000).toISOString();
+ e.sql.prepare("UPDATE official_sanction_groups SET checked_at=?,attempted_at=?,last_error='OFFICIAL_AUTH'").run(old,Date.now());
+ let calls=0;
+ const options={...deps,sync:async()=>{calls++}};
+ const data=await (await handlePrivateSanctions(req(),e,null,options)).json();
+ assert.equal(data.sourceError,'OFFICIAL_AUTH');
+ assert.equal(data.updatedAt,old);
+ assert.equal(data.error,true);
+ assert.equal(calls,0);
+ await handlePrivateSanctions(req('&refresh=1'),e,null,options);
+ assert.equal(calls,1);
+});

@@ -1,8 +1,10 @@
 {
-  "id": "2026.12.13.fantasy-convocados.1",
-  "date": "2026-12-13",
-  "title": "Fantasy: puntos para todos los convocados",
+  "id": "2026.12.15.amarillas-plantilla",
+  "date": "2026-12-15",
+  "title": "Plantilla y actualización de amarillas",
   "changes": [
+    "La plantilla aparece antes del próximo partido, los rivales y los avisos de sanciones.",
+    "Se espera a la actualización de la resolución federativa antes de mostrar los avisos. Se puede forzar el refresco y se informa de la fecha de consulta o de una conexión caducada.",
     "Todos los jugadores que figuren en la convocatoria del acta cerrada suman los puntos de victoria, empate o derrota, aunque no hayan jugado.",
     "Si consta una victoria y el acta sigue pendiente, se pueden guardar los MVP eligiéndolos de la plantilla del equipo."
   ]

@@ -1,9 +1,6 @@
 {
-  "id": "2026.12.15.restaurar-proximo-partido",
+  "id": "2026.12.15.recuento-amarillas",
   "date": "2026-12-15",
-  "title": "Plantilla: próximo partido visible",
-  "changes": [
-    "Restaurado el próximo partido, los rivales y los avisos antes de los jugadores, como en la pantalla anterior.",
-    "Se conserva la corrección del refresco de amarillas y sanciones."
-  ]
+  "title": "Amarillas actualizadas",
+  "changes": ["Los avisos consultan el total actual de amarillas en las fichas federativas.", "El total de temporada y el ciclo de sanciones se muestran por separado; una resolución antigua no confirma el ciclo actual."]
 }

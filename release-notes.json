@@ -1,8 +1,9 @@
 {
-  "id": "2026.12.16.avisos-disciplina",
+  "id": "2026.12.16.avisos-disciplina-visibles",
   "date": "2026-12-16",
   "title": "Avisos de disciplina en Plantilla",
   "changes": [
-    "Antes del siguiente partido se identifica a los jugadores apercibidos con cuatro amarillas y se señala la jornada para la que se estima cada baja por sanción oficial."
+    "Antes del siguiente partido se identifica a los jugadores apercibidos con cuatro amarillas y se señala la jornada para la que se estima cada baja por sanción oficial.",
+    "El bloque permanece visible si no hay avisos y muestra el estado de la consulta."
   ]
 }

@@ -62,11 +62,11 @@ jobs:
       - name: Ejecutar pruebas
         run: pnpm test
 
-      - name: Exportar y publicar Android 0.1.12 y 0.1.13
+      - name: Exportar y publicar Android 0.1.11, 0.1.12 y 0.1.13
         shell: bash
         run: |
           set -euo pipefail
-          for runtime in 0.1.12 0.1.13; do
+          for runtime in 0.1.11 0.1.12 0.1.13; do
             echo "::group::Publicación Expo Android runtime $runtime"
             export VILLALBILLA_UPDATE_RUNTIME="$runtime"
             # Expo reconoce el runtime específico en app.config.js.

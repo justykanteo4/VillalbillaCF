@@ -4,7 +4,7 @@ import React,{useCallback,useEffect,useState,useRef} from 'react';
 import {View,Text,Pressable,ActivityIndicator,StyleSheet,Linking,AppState} from 'react-native';
 import {api} from './api';
 
-function Person({item}){return <View style={s.person}><View style={[s.badge,item.teamId===item.currentTeamId&&s.badgeRed]}><Text style={s.badgeText}>{item.number||'—'}</Text></View><View style={{flex:1,gap:3}}><Text style={s.name}>{item.name}</Text><Text style={s.muted}>{item.teamName?`${item.teamName} · `:''}{item.role==='staff'?'Cuerpo técnico · ':''}{item.reason||'Sanción pendiente'} · Jornada {item.round}{item.yellowCards?` · ${item.yellowCards} amarillas`:''}{item.minute?` · ${item.minute}’`:''}</Text></View></View>}
+function Person({item}){return <View style={s.person}><View style={[s.badge,item.teamId===item.currentTeamId&&s.badgeRed]}><Text style={s.badgeText}>{item.number||'—'}</Text></View><View style={{flex:1,gap:3}}><Text style={s.name}>{item.reason&&(/^(acumulaci[oó]n|doble amonestaci[oó]n|expulsi[oó]n)/i.test(item.reason)?'🚫 ':'')}{item.name}</Text><Text style={s.muted}>{item.teamName?`${item.teamName} · `:''}{item.role==='staff'?'Cuerpo técnico · ':''}{item.reason||'Sanción pendiente'} · Jornada {item.round}{item.yellowCards?` · ${item.yellowCards} amarillas`:''}{item.minute?` · ${item.minute}’`:''}</Text></View></View>}
 
 export default function Sanctions({teamId,compact=false,rivalOnly=false,teamAlertsOnly=false}){
  const [user,setUser]=useState(auth?.currentUser),[data,setData]=useState(null),[busy,setBusy]=useState(true),[failed,setFailed]=useState(false),generation=useRef(0);

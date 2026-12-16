@@ -74,3 +74,15 @@ test('una corrección cumplida conserva las cinco amarillas y retira el aviso an
  assert.deepEqual(data.yellowWarnings,[]);assert.deepEqual(data.pending,[]);
  assert.equal(JSON.parse(e.sql.prepare('SELECT records_json FROM official_sanction_groups').get().records_json).length,4);
 });
+
+test('un ciclo de cinco se limpia únicamente con acta cerrada y ausencia confirmada',async()=>{
+ const {clearCompletedYellowCycles}=await import('./yellow-cycle-visibility.mjs');
+ const warning={teamId:'1',playerId:'7',yellowCards:5};
+ const cards=Array.from({length:5},(_,i)=>({...warning,role:'player',round:i+1,reason:'Amonestación'}));
+ const fixtures=[{round:6,homeScore:1,awayScore:0}];
+ const report={homeId:'1',awayId:'2',closed:true,minutesSource:{jugadores_equipo_local:[{codjugador:'8'}]}};
+ assert.deepEqual(await clearCompletedYellowCycles([warning],cards,fixtures,async()=>report),[]);
+ assert.deepEqual(await clearCompletedYellowCycles([warning],cards,fixtures,async()=>({...report,closed:false})),[warning]);
+ assert.deepEqual(await clearCompletedYellowCycles([warning],cards,fixtures,async()=>({...report,minutesSource:{jugadores_equipo_local:[{codjugador:'7'}]}})),[warning]);
+ assert.deepEqual(await clearCompletedYellowCycles([warning],cards,fixtures,async()=>{throw Error('offline')}),[warning]);
+});

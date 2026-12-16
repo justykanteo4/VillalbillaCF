@@ -1,6 +1,8 @@
 {
- "id":"2026.12.15.ciclo-cumplido",
- "date":"2026-12-15",
- "title":"Corrección de ciclos cumplidos",
- "changes":["Los ciclos confirmados como cumplidos dejan de mostrar avisos antiguos, conservando el total de amarillas de temporada.","Las nuevas tarjetas y resoluciones posteriores siguen generando sus avisos."]
+  "id": "2026.12.16.avisos-disciplina",
+  "date": "2026-12-16",
+  "title": "Avisos de disciplina en Plantilla",
+  "changes": [
+    "Antes del siguiente partido se identifica a los jugadores apercibidos con cuatro amarillas y se señala la jornada para la que se estima cada baja por sanción oficial."
+  ]
 }
